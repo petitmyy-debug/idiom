@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useStudent } from '../context/StudentContext';
 import { getDailyCount, getLessonIdioms, getTotalDays } from '../utils/dayIndex';
+import { getStudentTypes } from '../types/student';
 
 export default function LessonList() {
   const { studentId, progress } = useStudent();
@@ -22,7 +23,7 @@ export default function LessonList() {
     <div className="page">
       <h1>학습</h1>
       <p className="notice">
-        하루 학습량: 사자성어 {count.사자성어}개 + 속담 {count.속담}개. 전체 {days.length}일차 중 {doneDays}일차를 완료했어요.
+        하루 학습량: {getStudentTypes(sid).filter((t) => (count[t] ?? 0) > 0).map((t) => `${t} ${count[t]}개`).join(' + ')}. 전체 {days.length}일차 중 {doneDays}일차를 완료했어요.
       </p>
       {nextDay && (
         <Link className="btn-primary" to={`/today/${nextDay.day}`}>
@@ -37,7 +38,7 @@ export default function LessonList() {
               <strong>
                 {day}일차 {done && '✓'}
               </strong>
-              <span className="day-titles">{idioms.map((i) => i.title).join(', ')}</span>
+              <span className="day-titles">{idioms.map((i) => (i.type === '한자' ? i.hanja : i.title)).join(', ')}</span>
             </Link>
           );
         })}

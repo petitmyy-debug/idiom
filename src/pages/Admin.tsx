@@ -3,7 +3,7 @@ import type { Idiom, IdiomType, HanjaChar } from '../types/idiom';
 import { addCustomIdiom, generateIdiomId, getCustomIdioms, removeCustomIdiom } from '../storage/customIdioms';
 import { autoGenerateIdiom, findDictionaryEntry } from '../utils/autoGenerate';
 import { getAllIdioms, getDailyCount } from '../utils/dayIndex';
-import { getAllStudents, type StudentId } from '../types/student';
+import { getAllStudents, getStudentTypes, type DailyCount, type StudentId } from '../types/student';
 import {
   clearDailyCountOverride,
   getDailyCountOverride,
@@ -416,62 +416,54 @@ function ManualAddSection({ onAdded }: { onAdded: () => void }) {
 }
 
 function DailyCountRow({ studentId, label }: { studentId: StudentId; label: string }) {
+  const types = getStudentTypes(studentId);
   const current = getDailyCount(studentId);
   const isOverridden = getDailyCountOverride(studentId) !== null;
-  const [idiomCount, setIdiomCount] = useState(current.사자성어);
-  const [proverbCount, setProverbCount] = useState(current.속담);
+  const [counts, setCounts] = useState<Record<string, number>>(() =>
+    Object.fromEntries(types.map((t) => [t, current[t] ?? 0])),
+  );
   const [message, setMessage] = useState<string | null>(null);
 
   const clamp = (n: number) => Math.min(10, Math.max(0, Math.floor(Number.isFinite(n) ? n : 0)));
 
   function handleSave() {
-    const i = clamp(idiomCount);
-    const p = clamp(proverbCount);
-    if (i + p === 0) {
-      setMessage('사자성어와 속담 중 하나는 1개 이상이어야 합니다.');
+    const next: DailyCount = {};
+    types.forEach((t) => {
+      next[t] = clamp(counts[t]);
+    });
+    if (types.every((t) => next[t] === 0)) {
+      setMessage('한 가지 이상은 1개 이상이어야 합니다.');
       return;
     }
-    setDailyCountOverride(studentId, { 사자성어: i, 속담: p });
-    setIdiomCount(i);
-    setProverbCount(p);
-    setMessage(`저장됨: 사자성어 ${i}개 / 속담 ${p}개`);
+    setDailyCountOverride(studentId, next);
+    setCounts(Object.fromEntries(types.map((t) => [t, next[t] ?? 0])));
+    setMessage(`저장됨: ${types.map((t) => `${t} ${next[t]}개`).join(' / ')}`);
   }
 
   function handleReset() {
     clearDailyCountOverride(studentId);
     const fallback = getDailyCount(studentId);
-    setIdiomCount(fallback.사자성어);
-    setProverbCount(fallback.속담);
+    setCounts(Object.fromEntries(types.map((t) => [t, fallback[t] ?? 0])));
     setMessage('기본값으로 되돌렸습니다.');
   }
 
   return (
     <div className="choice-row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
       <strong style={{ minWidth: '4rem' }}>{label}</strong>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 400 }}>
-        사자성어
-        <input
-          type="number"
-          min={0}
-          max={10}
-          value={idiomCount}
-          onChange={(e) => setIdiomCount(Number(e.target.value))}
-          style={{ width: '4rem' }}
-        />
-        개
-      </label>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 400 }}>
-        속담
-        <input
-          type="number"
-          min={0}
-          max={10}
-          value={proverbCount}
-          onChange={(e) => setProverbCount(Number(e.target.value))}
-          style={{ width: '4rem' }}
-        />
-        개
-      </label>
+      {types.map((t) => (
+        <label key={t} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 400 }}>
+          {t}
+          <input
+            type="number"
+            min={0}
+            max={10}
+            value={counts[t]}
+            onChange={(e) => setCounts({ ...counts, [t]: Number(e.target.value) })}
+            style={{ width: '4rem' }}
+          />
+          개
+        </label>
+      ))}
       <button type="button" className="btn-secondary" onClick={handleSave}>
         저장
       </button>

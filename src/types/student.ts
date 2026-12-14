@@ -1,33 +1,41 @@
 import { getCustomStudents } from '../storage/customStudents';
+import type { IdiomType } from './idiom';
 
 export type StudentId = string;
 
 /** 학년별 쉬운 설명/예문(GradeText)에서 어떤 텍스트를 보여줄지 결정하는 키. */
 export type GradeTextKey = 'elementary4' | 'middle1';
 
-/** 하루에 학습할 사자성어/속담 개수. */
-export interface DailyCount {
-  사자성어: number;
-  속담: number;
-}
+/** 하루에 학습할 유형별 개수(예: 사자성어 2, 속담 1). 값이 없는 유형은 0개로 본다. */
+export type DailyCount = Partial<Record<IdiomType, number>>;
 
 export interface StudentProfile {
   id: StudentId;
   label: string;
   /** 학년별 설명/예문 중 어떤 것을 보여줄지. 생략 시 id를 그대로 사용한다. */
   gradeTextKey?: GradeTextKey;
-  /** 하루 학습량(사자성어/속담 개수). 생략 시 config/dailyCount.ts의 기본값을 사용한다. */
+  /** 이 학습자가 학습하는 콘텐츠 유형. 생략 시 사자성어/속담. */
+  contentTypes?: IdiomType[];
+  /** 하루 학습량(유형별 개수). 생략 시 config/dailyCount.ts의 기본값을 사용한다. */
   dailyCount?: DailyCount;
 }
 
 export const STUDENTS: StudentProfile[] = [
   { id: 'elementary4', label: '지윤', dailyCount: { 사자성어: 1, 속담: 1 } },
   { id: 'middle1', label: '현우', dailyCount: { 사자성어: 2, 속담: 1 } },
+  { id: 'hanja', label: '중학교 한자', gradeTextKey: 'middle1', contentTypes: ['한자', '한자어휘'], dailyCount: { 한자: 2, 한자어휘: 1 } },
 ];
 
 /** 기본 제공 학습자 + 관리자 모드에서 추가한 학습자를 합친 전체 목록. */
 export function getAllStudents(): StudentProfile[] {
   return [...STUDENTS, ...getCustomStudents()];
+}
+
+export const DEFAULT_CONTENT_TYPES: IdiomType[] = ['사자성어', '속담'];
+
+export function getStudentTypes(studentId?: StudentId): IdiomType[] {
+  if (!studentId) return DEFAULT_CONTENT_TYPES;
+  return getAllStudents().find((s) => s.id === studentId)?.contentTypes ?? DEFAULT_CONTENT_TYPES;
 }
 
 export function getGradeTextKey(studentId: StudentId): GradeTextKey {

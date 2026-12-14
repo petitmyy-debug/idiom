@@ -64,8 +64,17 @@ function LessonView({ day }: { day: number }) {
             </button>
           </div>
           <p className="day-label">{day}일차</p>
-          <h1>{idiom.title}</h1>
-          {idiom.hanja && <p className="hanja-title">{idiom.hanja}</p>}
+          {idiom.type === '한자' ? (
+            <>
+              <h1 className="big-hanja">{idiom.hanja}</h1>
+              <p className="hanja-title">{idiom.title}</p>
+            </>
+          ) : (
+            <>
+              <h1>{idiom.title}</h1>
+              {idiom.hanja && <p className="hanja-title">{idiom.hanja}</p>}
+            </>
+          )}
           <p className="meaning">{idiom.meaning}</p>
 
           <h2>쉬운 설명</h2>
@@ -73,7 +82,7 @@ function LessonView({ day }: { day: number }) {
 
           {idiom.characters && (
             <>
-              <h2>한자 풀이</h2>
+              <h2>{idiom.type === '한자' ? '글자 정보' : '한자 풀이'}</h2>
               <table className="hanja-table">
                 <thead>
                   <tr>
@@ -93,8 +102,12 @@ function LessonView({ day }: { day: number }) {
             </>
           )}
 
-          <h2>예문</h2>
-          <p className="example">{idiom.example[grade]}</p>
+          {idiom.example[grade] && (
+            <>
+              <h2>예문</h2>
+              <p className="example">{idiom.example[grade]}</p>
+            </>
+          )}
 
           {isDayCompleted && <p className="notice">이미 완료한 일차예요. 다시 풀어봐도 좋아요!</p>}
 

@@ -1,4 +1,4 @@
-export type IdiomType = '사자성어' | '속담';
+export type IdiomType = '사자성어' | '속담' | '한자' | '한자어휘';
 
 export interface HanjaChar {
   hanja: string;

@@ -13,7 +13,7 @@ export default function StudentSelect() {
 
   return (
     <div className="page center">
-      <h1>오늘의 사자성어 · 속담</h1>
+      <h1>오늘의 사자성어 · 속담 · 한자</h1>
       <p className="subtitle">누가 학습할까요?</p>
       <div className="student-select">
         {getAllStudents().map((s) => (

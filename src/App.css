@@ -532,3 +532,13 @@ a.btn-secondary {
   text-align: center;
   text-decoration: none;
 }
+
+.big-hanja {
+  font-size: 4rem;
+  line-height: 1.1;
+  margin-bottom: 0;
+}
+
+.quiz-prompt {
+  white-space: pre-line;
+}

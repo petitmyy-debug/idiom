@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useStudent } from '../context/StudentContext';
-import { getAllIdioms, getIdiomById, getIdiomsInDayRange, getTotalDays } from '../utils/dayIndex';
+import { getStudentIdioms, getIdiomById, getIdiomsInDayRange, getTotalDays } from '../utils/dayIndex';
 import { buildDailyQuiz, buildQuizItem, buildRangeQuiz, buildReviewQuiz } from '../utils/quizBuilder';
 import QuizRunner, { type QuizItem } from '../components/quiz/QuizRunner';
 import type { Idiom } from '../types/idiom';
@@ -36,7 +36,7 @@ export default function ReviewQuiz() {
 
   const quizItems: QuizItem[] = useMemo(() => {
     if (!progress) return [];
-    const allIdioms = getAllIdioms();
+    const allIdioms = getStudentIdioms(studentId ?? undefined);
 
     if (mode === 'range') {
       const total = getTotalDays(studentId ?? undefined);
