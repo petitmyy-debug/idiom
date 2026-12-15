@@ -8,6 +8,7 @@ import Progress from './pages/Progress';
 import ReviewHub from './pages/ReviewHub';
 import ReviewQuiz from './pages/ReviewQuiz';
 import Admin from './pages/Admin';
+import AdminGate from './components/AdminGate';
 import './App.css';
 
 export default function App() {
@@ -23,7 +24,7 @@ export default function App() {
             <Route path="/review" element={<ReviewHub />} />
             <Route path="/review/:mode" element={<ReviewQuiz />} />
           </Route>
-          <Route path="/admin" element={<Admin />} />
+          <Route path="/admin" element={<AdminGate><Admin /></AdminGate>} />
         </Routes>
       </HashRouter>
     </StudentProvider>

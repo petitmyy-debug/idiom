@@ -3,7 +3,7 @@ import type { Idiom, IdiomType, HanjaChar } from '../types/idiom';
 import { addCustomIdiom, generateIdiomId, getCustomIdioms, removeCustomIdiom } from '../storage/customIdioms';
 import { autoGenerateIdiom, findDictionaryEntry } from '../utils/autoGenerate';
 import { getAllIdioms, getDailyCount } from '../utils/dayIndex';
-import { getAllStudents, getStudentTypes, type DailyCount, type StudentId } from '../types/student';
+import { ALL_CONTENT_TYPES, getAllStudents, type DailyCount, type StudentId } from '../types/student';
 import {
   clearDailyCountOverride,
   getDailyCountOverride,
@@ -235,7 +235,7 @@ function ManualAddSection({ onAdded }: { onAdded: () => void }) {
   }
 
   function validate(): string | null {
-    if (!title.trim()) return '제목(사자성어/속담)을 입력해주세요.';
+    if (!title.trim()) return '제목을 입력해주세요.';
     if (isDuplicateTitle(title)) return `"${title.trim()}"은(는) 이미 등록된 항목입니다. 중복 등록할 수 없습니다.`;
     if (!meaning.trim()) return '뜻을 입력해주세요.';
     if (!explElementary4.trim() || !explMiddle1.trim()) return '학년별 쉬운 설명을 모두 입력해주세요.';
@@ -250,8 +250,12 @@ function ManualAddSection({ onAdded }: { onAdded: () => void }) {
         return `${label} 문제의 모든 항목을 입력해주세요.`;
       }
     }
-    if (type === '사자성어' && (!hanja.trim() || characters.some((c) => !c.hanja.trim() || !c.meaning.trim()))) {
-      return '사자성어의 한자와 한자 풀이를 모두 입력해주세요.';
+    if (type === '한자' && !hanja.trim()) return '한자 글자를 입력해주세요.';
+    if (
+      (type === '사자성어' || type === '한자어휘') &&
+      (!hanja.trim() || characters.some((c) => !c.hanja.trim() || !c.meaning.trim()))
+    ) {
+      return `${type}의 한자와 한자 풀이를 모두 입력해주세요.`;
     }
     return null;
   }
@@ -270,7 +274,8 @@ function ManualAddSection({ onAdded }: { onAdded: () => void }) {
       id: generateIdiomId(title),
       type,
       title: title.trim(),
-      ...(type === '사자성어' ? { hanja: hanja.trim(), characters } : {}),
+      ...(type === '사자성어' || type === '한자어휘' ? { hanja: hanja.trim(), characters } : {}),
+      ...(type === '한자' ? { hanja: hanja.trim() } : {}),
       meaning: meaning.trim(),
       explanation: { elementary4: explElementary4.trim(), middle1: explMiddle1.trim() },
       example: { elementary4: exampleElementary4.trim(), middle1: exampleMiddle1.trim() },
@@ -297,11 +302,13 @@ function ManualAddSection({ onAdded }: { onAdded: () => void }) {
           <select value={type} onChange={(e) => setType(e.target.value as IdiomType)}>
             <option value="사자성어">사자성어</option>
             <option value="속담">속담</option>
+            <option value="한자">한자</option>
+            <option value="한자어휘">한자어휘</option>
           </select>
         </label>
 
         <label>
-          제목
+          제목 (한자는 "아름다울 가"처럼 훈과 음, 한자어휘는 한글 독음)
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 새옹지마" />
         </label>
         <div className="form-actions">
@@ -310,7 +317,14 @@ function ManualAddSection({ onAdded }: { onAdded: () => void }) {
           </button>
         </div>
 
-        {type === '사자성어' && (
+        {type === '한자' && (
+          <label>
+            한자 (한 글자)
+            <input value={hanja} onChange={(e) => setHanja(e.target.value)} placeholder="예: 佳" />
+          </label>
+        )}
+
+        {(type === '사자성어' || type === '한자어휘') && (
           <>
             <label>
               한자
@@ -416,7 +430,7 @@ function ManualAddSection({ onAdded }: { onAdded: () => void }) {
 }
 
 function DailyCountRow({ studentId, label }: { studentId: StudentId; label: string }) {
-  const types = getStudentTypes(studentId);
+  const types = ALL_CONTENT_TYPES;
   const current = getDailyCount(studentId);
   const isOverridden = getDailyCountOverride(studentId) !== null;
   const [counts, setCounts] = useState<Record<string, number>>(() =>
@@ -480,8 +494,11 @@ function DailyCountRow({ studentId, label }: { studentId: StudentId; label: stri
 function DailyCountSection({ students }: { students: { id: StudentId; label: string }[] }) {
   return (
     <section className="form-fieldset">
-      <h2>학습자별 하루 학습량</h2>
-      <p className="notice">학생마다 오늘의 학습에서 하루에 학습할 사자성어와 속담의 개수를 설정할 수 있습니다.</p>
+      <h2>학습자별 하루 학습 조합</h2>
+      <p className="notice">
+        학생마다 하루에 학습할 유형과 개수를 고를 수 있습니다. 개수가 1 이상인 유형만 학습에 포함되고, 0으로 두면
+        그 유형은 빠집니다. 예: 속담 1 + 사자성어 1. 조합을 바꾸면 일차 구성이 다시 계산됩니다.
+      </p>
       {students.map((s) => (
         <DailyCountRow key={s.id} studentId={s.id} label={s.label} />
       ))}
@@ -579,7 +596,7 @@ export default function Admin() {
     <div className="page admin-page">
       <h1>관리자 모드</h1>
       <p className="notice">
-        이 페이지는 학생 화면 메뉴에 노출되지 않는 숨김 페이지입니다. 여기서 추가한 콘텐츠는 기본 콘텐츠 뒤에 이어져
+        PIN으로 보호되는 관리자 페이지입니다. 여기서 추가한 콘텐츠는 기본 콘텐츠 뒤에 이어져
         학습 순환에 자동으로 포함됩니다.
       </p>
 

@@ -1,4 +1,5 @@
 import { getCustomStudents } from '../storage/customStudents';
+import { getDailyCountOverride } from '../storage/dailyCountOverrides';
 import type { IdiomType } from './idiom';
 
 export type StudentId = string;
@@ -23,6 +24,7 @@ export interface StudentProfile {
 export const STUDENTS: StudentProfile[] = [
   { id: 'elementary4', label: '지윤', dailyCount: { 사자성어: 1, 속담: 1 } },
   { id: 'middle1', label: '현우', dailyCount: { 사자성어: 2, 속담: 1 } },
+  { id: 'songi', label: '송이', contentTypes: ['속담'], dailyCount: { 속담: 1 } },
   { id: 'hanja', label: '중학교 한자', gradeTextKey: 'middle1', contentTypes: ['한자', '한자어휘'], dailyCount: { 한자: 2, 한자어휘: 1 } },
 ];
 
@@ -31,10 +33,18 @@ export function getAllStudents(): StudentProfile[] {
   return [...STUDENTS, ...getCustomStudents()];
 }
 
+export const ALL_CONTENT_TYPES: IdiomType[] = ['사자성어', '속담', '한자', '한자어휘'];
+
 export const DEFAULT_CONTENT_TYPES: IdiomType[] = ['사자성어', '속담'];
 
 export function getStudentTypes(studentId?: StudentId): IdiomType[] {
   if (!studentId) return DEFAULT_CONTENT_TYPES;
+  // 관리자가 정한 하루 학습 조합이 있으면 개수가 1 이상인 유형을 학습 유형으로 쓴다.
+  const override = getDailyCountOverride(studentId);
+  if (override) {
+    const types = ALL_CONTENT_TYPES.filter((t) => (override[t] ?? 0) > 0);
+    if (types.length > 0) return types;
+  }
   return getAllStudents().find((s) => s.id === studentId)?.contentTypes ?? DEFAULT_CONTENT_TYPES;
 }
 

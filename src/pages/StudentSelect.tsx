@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { getAllStudents, type StudentId } from '../types/student';
 import { useStudent } from '../context/StudentContext';
 
@@ -22,6 +22,9 @@ export default function StudentSelect() {
           </button>
         ))}
       </div>
+      <Link to="/admin" className="btn-link" style={{ marginTop: '2rem' }}>
+        관리자
+      </Link>
     </div>
   );
 }
